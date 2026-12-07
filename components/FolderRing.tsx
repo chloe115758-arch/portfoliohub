@@ -46,10 +46,17 @@ export default function FolderRing({ folders, variant }: { folders: FolderItem[]
     return () => clearTimeout(id);
   }, [playing, hold, reduced, pos, manual, goTo]);
 
-  const onKey = (e: React.KeyboardEvent) => {
-    if (e.key === 'ArrowRight') { e.preventDefault(); move(1); }
-    if (e.key === 'ArrowLeft') { e.preventDefault(); move(-1); }
-  };
+  // ← → 는 포커스가 어디 있든 듣는다 (한 화면짜리 페이지라 다른 용도가 없다)
+  const moveRef = useRef(move);
+  moveRef.current = move;
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'ArrowRight') { e.preventDefault(); moveRef.current(1); }
+      if (e.key === 'ArrowLeft') { e.preventDefault(); moveRef.current(-1); }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
 
   // 드래그·스와이프: 끄는 동안 링이 따라 돌고, 손을 떼면 가장 가까운 폴더가 정면에 온다. 짧고 빠르게 밀면 한 칸
   const perPx = () => step / ((stage.current?.offsetWidth ?? 600) * 0.45);
@@ -88,7 +95,7 @@ export default function FolderRing({ folders, variant }: { folders: FolderItem[]
 
   const BTN = 'grid h-11 w-11 place-items-center rounded-full border border-ink/20 text-[1rem] hover:border-ink';
   return (
-    <section aria-roledescription="carousel" aria-label="포트폴리오 폴더" onKeyDown={onKey} className="flex flex-1 flex-col items-center justify-center gap-10 pb-10">
+    <section aria-roledescription="carousel" aria-label="포트폴리오 폴더" className="flex flex-1 flex-col items-center justify-center gap-10 pb-10">
       <div
         ref={stage}
         onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp}
