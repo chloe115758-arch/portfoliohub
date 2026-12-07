@@ -1,0 +1,10 @@
+node_modules
+.next
+next-env.d.ts
+*.tsbuildinfo
+.DS_Store
+.vercel
+.env*.local
+# 레퍼런스 영상은 용량이 크고 타인 작업물이라 커밋하지 않는다
+references/*.mov
+*.zip

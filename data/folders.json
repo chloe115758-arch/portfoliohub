@@ -1,0 +1,6 @@
+[
+  { "id": "oliveyoung", "number": "01", "title": "올리브영 맨즈케어 UX 개선", "description": "접근성은 높이고 선택 부담은 줄인 UX 개선", "kind": "portfolio", "href": "https://oliveyoung-menscare-portfolio.vercel.app/case" },
+  { "id": "project-2", "number": "02", "title": "[프로젝트 2]", "description": "임시 설명", "kind": "portfolio", "href": "" },
+  { "id": "project-3", "number": "03", "title": "[프로젝트 3]", "description": "임시 설명", "kind": "portfolio", "href": "" },
+  { "id": "resume", "number": "04", "title": "자기소개서", "description": "임시 설명", "kind": "resume", "href": "/resume" }
+]
