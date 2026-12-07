@@ -100,16 +100,16 @@ export default function FolderRing({ folders }: { folders: FolderItem[] }) {
     move(j - pos);
   };
 
-  const BTN = 'grid h-11 w-11 place-items-center border border-paper/30 text-[1rem] hover:border-paper';
+  const BTN = 'grid h-11 w-11 place-items-center border border-cream/40 text-[1rem] hover:border-cream';
   return (
-    <section aria-roledescription="carousel" aria-label="포트폴리오 폴더" className="flex flex-1 flex-col items-center gap-4 pb-6">
+    <section aria-roledescription="carousel" aria-label="포트폴리오 폴더" className="flex w-full flex-col items-center">
       <div
         ref={stage}
         onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp}
         onMouseEnter={() => setHold(true)} onMouseLeave={() => setHold(false)}
         onFocus={() => setHold(true)} onBlur={() => setHold(false)}
         style={{ ['--k' as string]: radius }}
-        className="relative order-2 flex w-full flex-1 touch-pan-y select-none items-center justify-center [--w:min(27vw,46vh,28rem)] [--r:calc(var(--w)*var(--k))] [perspective:1500px] max-sm:[--w:68vw]"
+        className="relative order-2 flex h-[calc(var(--w)*1.12)] w-full touch-pan-y select-none items-center justify-center [--w:min(30vw,36rem)] [--r:calc(var(--w)*var(--k))] [perspective:1500px] max-sm:[--w:68vw]"
       >
         {/* 카메라가 살짝 위에서 내려다봐서 뒤쪽 폴더가 정면 폴더 위로 조금 올라와 보인다 */}
         <motion.div style={{ opacity: fade }} className="[transform-style:preserve-3d] [transform:rotateX(-5deg)]">
@@ -133,7 +133,7 @@ export default function FolderRing({ folders }: { folders: FolderItem[] }) {
       </div>
 
       {/* 레퍼런스처럼 조작 버튼은 제목 바로 아래, 링 위에 둔다 */}
-      <div className="order-1 mt-5 flex items-center gap-2">
+      <div className="order-1 mt-5 flex items-center gap-[0.375rem]">
         <button type="button" className={BTN} aria-label="이전 폴더" onClick={() => move(-1)}>←</button>
         <button type="button" className={BTN} aria-pressed={!playing} aria-label={playing ? '자동 회전 정지' : '자동 회전 재생'} onClick={() => setPlaying((p) => !p)}>
           {playing ? (

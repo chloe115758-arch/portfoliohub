@@ -1,0 +1,29 @@
+{
+  "name": "JEON SAEI",
+  "nav": [
+    {
+      "label": "Work",
+      "href": "#work"
+    },
+    {
+      "label": "About",
+      "href": "#about"
+    },
+    {
+      "label": "Resume",
+      "href": "/resume"
+    },
+    {
+      "label": "Contact",
+      "href": "#contact"
+    }
+  ],
+  "cta": {
+    "label": "이력서 PDF",
+    "href": "#"
+  },
+  "hero": [
+    "이유 있는 설계로",
+    "고민 없는 경험을"
+  ]
+}
