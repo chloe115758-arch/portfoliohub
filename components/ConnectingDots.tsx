@@ -49,7 +49,9 @@ function CenterLine({ p, from }: { p: MotionValue<number>; from: [number, number
 }
 
 // 경험 점은 button이다. 올리거나 누르거나 포커스하면 상세 패널이 열린다
-function ExpDot({ p, e, i, float, open, setOpen }: { p: MotionValue<number>; e: Exp; i: number; float: boolean; open: boolean; setOpen: (id: string | null) => void }) {
+function ExpDot({ p, e, i, float, open, setOpen }: { p: MotionValue<number>; e: Exp; i: number; float: boolean; open: boolean; setOpen: (id: string | null, at?: { x: number; y: number }) => void }) {
+  // 키보드 포커스나 탭으로 열 때는 마우스가 없으므로 점 바로 옆에 설명을 띄운다
+  const beside = (el: HTMLElement) => { const r = el.getBoundingClientRect(); return { x: r.right, y: r.top + r.height / 2 }; };
   const [x, y] = usePos(p, i);
   const cx = useTransform(x, u), cy = useTransform(y, u);
   const transform = useMotionTemplate`translate(${cx}cqw, ${cy}cqw)`;
@@ -70,16 +72,19 @@ function ExpDot({ p, e, i, float, open, setOpen }: { p: MotionValue<number>; e: 
         type="button"
         aria-expanded={open}
         aria-label={`${e.name} — ${e.strength}`}
-        onClick={() => setOpen(open ? null : e.id)}
-        onMouseEnter={() => setOpen(e.id)} onMouseLeave={() => setOpen(null)}
-        onFocus={() => setOpen(e.id)} onBlur={() => setOpen(null)}
+        onClick={(ev) => setOpen(open ? null : e.id, beside(ev.currentTarget))}
+        onMouseEnter={(ev) => setOpen(e.id, { x: ev.clientX, y: ev.clientY })} onMouseMove={(ev) => setOpen(e.id, { x: ev.clientX, y: ev.clientY })} onMouseLeave={() => setOpen(null)}
+        onFocus={(ev) => setOpen(e.id, beside(ev.currentTarget))} onBlur={() => setOpen(null)}
         className="absolute -left-[22px] -top-[22px] grid h-11 w-11 place-items-center rounded-full"
       >
+        {/* 올리거나 선택하면 점이 커진다 */}
+        <span className={`block transition-transform duration-200 ease-out ${open ? 'scale-[1.9]' : ''}`}>
         <span className={float ? 'ctd-float' : ''} style={{ animationDelay: `${i * -1.3}s` }}>
           <motion.span style={{ scale }} className="relative block h-3 w-3 rounded-full" >
             <span className="absolute inset-0 rounded-full" style={{ background: GREY }} />
             <motion.span style={{ opacity: on, background: INK }} className="absolute inset-0 rounded-full" />
           </motion.span>
+        </span>
         </span>
       </button>
       <motion.span style={{ opacity: above }} className={`${LABEL} bottom-[14px]`}>{name}</motion.span>
@@ -117,7 +122,9 @@ export default function ConnectingDots() {
   const done = useMotionValue(1);
   const p = reduced ? done : scrollYProgress; // 동작 줄이기: 스크롤 모션 없이 STEP 04 완성 형태
   const [step, setStep] = useState(1);
-  const [open, setOpen] = useState<string | null>(null);
+  const [open, setOpenId] = useState<string | null>(null);
+  const [at, setAt] = useState({ x: 0, y: 0 }); // 설명 패널을 띄울 화면 좌표(마우스 위치)
+  const setOpen = (id: string | null, pos?: { x: number; y: number }) => { setOpenId(id); if (pos) setAt(pos); };
   useMotionValueEvent(scrollYProgress, 'change', (v) => setStep(v < T2 ? 1 : v < 0.5 ? 2 : v < 0.76 ? 3 : 4));
   const deco = useTransform(p, [0, 0.5, 0.8], [1, 0.5, 0.12]);
   const centers = useTransform(p, [0.5, 0.55], [0, 1]);
@@ -182,16 +189,20 @@ export default function ConnectingDots() {
             {about.centers.map((c, i) => <Node key={c} at={CENTER[c]} label={c} opacity={centers} color={INK} size={16} side={i ? 'right' : 'left'} />)}
             <Node at={FINAL} label={about.final} opacity={final} color={GREEN} size={28} side="below" />
             {experiences.map((e, i) => <ExpDot key={e.id} p={p} e={e} i={i} float={!reduced} open={open === e.id} setOpen={setOpen} />)}
-            {/* 상세 패널: 점 위에 올리거나 누르면 열린다 */}
-            {active && (
-              <div role="status" className="pointer-events-none absolute bottom-0 left-0 z-10 w-[min(100%,20rem)] border border-cream/50 bg-bg p-4 text-[0.875rem] leading-[1.6]">
-                <p className="font-bold">{active.name} — {active.strength}</p>
-                <p className="mt-2 break-keep text-mute">{active.detail}</p>
-              </div>
-            )}
           </div>
         </div>
 
+        {/* 설명 패널: 마우스 바로 옆에 뜨고 따라 움직인다. 화면 오른쪽 끝에서는 마우스 왼쪽에 띄운다 */}
+        {active && (
+          <div
+            role="status"
+            className="pointer-events-none fixed left-0 top-0 z-20 w-[min(20rem,calc(100vw-2rem))] border border-cream/50 bg-bg p-4 text-[0.875rem] leading-[1.6]"
+            style={{ transform: `translate(${typeof window !== 'undefined' && at.x + 16 + 336 > window.innerWidth ? Math.max(16, at.x - 16 - 320) : at.x + 16}px, ${at.y + 16}px)` }}
+          >
+            <p className="font-bold">{active.name} — {active.strength}</p>
+            <p className="mt-2 break-keep text-mute">{active.detail}</p>
+          </div>
+        )}
         {!reduced && (
           <ol aria-label="단계" className="absolute bottom-6 right-[5.6vw] flex gap-3 text-[0.75rem] font-semibold tabular-nums">
             {steps.map((s, i) => <li key={s.name} aria-current={step === i + 1 ? 'step' : undefined} className={step === i + 1 ? '' : 'opacity-30'}>{String(i + 1).padStart(2, '0')}{step === i + 1 && <span className="ml-2 uppercase tracking-[0.06em]">{s.name}</span>}</li>)}
