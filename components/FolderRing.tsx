@@ -1,31 +1,41 @@
 'use client';
 
-import { animate, motion, useMotionValue, useReducedMotion, useTransform } from 'framer-motion';
+import { animate, motion, useMotionValue, useMotionValueEvent, useReducedMotion, useTransform } from 'framer-motion';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import Folder, { type FolderItem, type Variant } from './Folder';
+import Folder, { type FolderItem } from './Folder';
 
 const HOLD = 2500; // 정면에서 머무는 시간
 const AUTO = 0.8; // 자동으로 넘어가는 시간(초)
 const STEP = 0.6; // 버튼·키보드로 넘기는 시간(초)
 const IDLE = 5000; // 직접 넘긴 뒤 자동 회전을 다시 시작하기까지
-const TILT = [-2, 1.5, -1, 2, -1.5, 1]; // 폴더마다 다른 미세한 기울기(손으로 세워 둔 느낌)
+// 폴더마다 다른 기울기(손으로 걸어 둔 느낌). [좌우 기울기, 앞뒤 숙임]
+const TILT = [[-3, 2], [2.5, -1.5], [-1.5, -2], [3.5, 1], [-2.5, 1.5], [1.5, 2.5], [-3.5, 0.5], [2, -2.5]];
 
 // 폴더들이 보이지 않는 링 둘레에 서서 세로축으로 돈다. 간격은 폴더 수로 정해진다(360° ÷ 개수).
-export default function FolderRing({ folders, variant }: { folders: FolderItem[]; variant: Variant }) {
+export default function FolderRing({ folders }: { folders: FolderItem[] }) {
   const n = folders.length;
-  const step = 360 / n;
+  // 링의 자리 수. 레퍼런스처럼 정면 폴더 양옆 뒤로 다른 폴더의 뒷면이 보이려면 자리가 5개(홀수)여야 한다.
+  // 폴더가 5개보다 적으면 자리만 5개로 두고, 각 자리는 링 뒤쪽(정면의 정반대)을 지날 때 다음 차례의 폴더로 바뀐다.
+  // 그래서 폴더가 몇 개든 01 → 02 → … 순서로 끊김 없이 돈다. 빈 폴더는 넣지 않는다
+  const slots = Math.max(5, n);
+  const step = 360 / slots;
+  const radius = 1.4; // 링 반지름(폴더 폭의 배수)
   const reduced = useReducedMotion();
   const rot = useMotionValue(0); // 링의 회전각(도). 폴더 i가 정면이면 -i × step
   const fade = useMotionValue(1);
   const transform = useTransform(rot, (r) => `translateZ(calc(var(--r) * -1)) rotateY(${r}deg)`);
   const [pos, setPos] = useState(0); // 정면 폴더의 누적 번호(음수·n 이상도 된다)
+  const [center, setCenter] = useState(0); // 지금 정면에 가장 가까운 누적 번호(돌아가는 동안 계속 바뀐다)
+  useMotionValueEvent(rot, 'change', (r) => setCenter(Math.round(-r / step)));
+  const mod = (a: number, b: number) => ((a % b) + b) % b;
+  // 자리 s에 지금 서 있는 폴더의 누적 번호: s와 같은 자리이면서 정면에서 가장 가까운 번호
+  const at = (slot: number) => { let d = mod(slot - center, slots); if (d > slots / 2) d -= slots; return center + d; };
   const [playing, setPlaying] = useState(true);
   const [hold, setHold] = useState(false); // 마우스가 올라가 있거나 키보드 포커스가 있다
   const [manual, setManual] = useState(0); // 직접 넘길 때마다 바뀐다
   const lastManual = useRef(false);
   const drag = useRef<{ x: number; t: number; base: number; moved: boolean } | null>(null);
   const stage = useRef<HTMLDivElement>(null);
-  const front = ((pos % n) + n) % n;
 
   const goTo = useCallback((next: number, duration: number) => {
     setPos(next);
@@ -85,38 +95,36 @@ export default function FolderRing({ folders, variant }: { folders: FolderItem[]
   };
 
   // 정면이 아닌 폴더를 누르면 가까운 방향으로 돌려 정면에 세운다
-  const select = (i: number) => {
-    if (i === front) return; // 열기는 다음 단계에서 넣는다
-    let delta = i - front;
-    if (delta > n / 2) delta -= n;
-    if (delta < -n / 2) delta += n;
-    move(delta);
+  const select = (j: number) => {
+    if (j === pos) return; // 열기는 다음 단계에서 넣는다
+    move(j - pos);
   };
 
-  const BTN = 'grid h-11 w-11 place-items-center rounded-full border border-ink/20 text-[1rem] hover:border-ink';
+  const BTN = 'grid h-11 w-11 place-items-center border border-paper/30 text-[1rem] hover:border-paper';
   return (
-    <section aria-roledescription="carousel" aria-label="포트폴리오 폴더" className="flex flex-1 flex-col items-center justify-center gap-10 pb-10">
+    <section aria-roledescription="carousel" aria-label="포트폴리오 폴더" className="flex flex-1 flex-col items-center gap-4 pb-6">
       <div
         ref={stage}
         onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp}
         onMouseEnter={() => setHold(true)} onMouseLeave={() => setHold(false)}
         onFocus={() => setHold(true)} onBlur={() => setHold(false)}
-        className="relative flex h-[min(34rem,62vh)] w-full touch-pan-y select-none items-center justify-center [--w:min(27rem,64vw)] [--r:calc(var(--w)*0.9)] [perspective:1400px]"
+        style={{ ['--k' as string]: radius }}
+        className="relative order-2 flex w-full flex-1 touch-pan-y select-none items-center justify-center [--w:min(27vw,46vh,28rem)] [--r:calc(var(--w)*var(--k))] [perspective:1500px] max-sm:[--w:68vw]"
       >
         {/* 카메라가 살짝 위에서 내려다봐서 뒤쪽 폴더가 정면 폴더 위로 조금 올라와 보인다 */}
-        <motion.div style={{ opacity: fade }} className="[transform-style:preserve-3d] [transform:rotateX(-11deg)]">
-          <motion.ul style={{ transform }} className="relative h-[calc(var(--w)*230/300)] w-[var(--w)] [transform-style:preserve-3d]">
-            {folders.map((f, i) => (
-              <li key={f.id} className="absolute inset-0 [transform-style:preserve-3d]" style={{ transform: `rotateY(${i * step}deg) translateZ(var(--r)) rotateZ(${TILT[i % TILT.length]}deg)` }}>
+        <motion.div style={{ opacity: fade }} className="[transform-style:preserve-3d] [transform:rotateX(-5deg)]">
+          <motion.ul style={{ transform }} className="relative h-[calc(var(--w)*250/300)] w-[var(--w)] [transform-style:preserve-3d]">
+            {Array.from({ length: slots }, (_, i) => ({ j: at(i), f: folders[mod(at(i), n)] })).map(({ j, f }, i) => (
+              <li key={i} className="absolute inset-0 [transform-style:preserve-3d]" style={{ transform: `rotateY(${i * step}deg) translateZ(var(--r)) rotateZ(${TILT[i % TILT.length][0]}deg) rotateX(${TILT[i % TILT.length][1]}deg)` }}>
                 <button
                   type="button"
-                  onClick={() => select(i)}
-                  tabIndex={i === front ? 0 : -1}
-                  aria-current={i === front ? 'true' : undefined}
+                  onClick={() => select(j)}
+                  tabIndex={j === pos ? 0 : -1}
+                  aria-current={j === pos ? 'true' : undefined}
                   aria-label={`${f.number} ${f.title}. ${f.description}`}
                   className="block w-full cursor-pointer rounded-[1rem] [transform-style:preserve-3d]"
                 >
-                  <Folder folder={f} active={i === front} variant={variant} />
+                  <Folder folder={f} />
                 </button>
               </li>
             ))}
@@ -124,7 +132,8 @@ export default function FolderRing({ folders, variant }: { folders: FolderItem[]
         </motion.div>
       </div>
 
-      <div className="flex items-center gap-2">
+      {/* 레퍼런스처럼 조작 버튼은 제목 바로 아래, 링 위에 둔다 */}
+      <div className="order-1 mt-5 flex items-center gap-2">
         <button type="button" className={BTN} aria-label="이전 폴더" onClick={() => move(-1)}>←</button>
         <button type="button" className={BTN} aria-pressed={!playing} aria-label={playing ? '자동 회전 정지' : '자동 회전 재생'} onClick={() => setPlaying((p) => !p)}>
           {playing ? (
@@ -135,7 +144,7 @@ export default function FolderRing({ folders, variant }: { folders: FolderItem[]
         </button>
         <button type="button" className={BTN} aria-label="다음 폴더" onClick={() => move(1)}>→</button>
       </div>
-      <p aria-live="polite" className="sr-only">{folders[front].number} {folders[front].title}</p>
+      <p aria-live="polite" className="sr-only">{folders[mod(pos, n)].number} {folders[mod(pos, n)].title}</p>
     </section>
   );
 }

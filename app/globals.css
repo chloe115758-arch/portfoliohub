@@ -3,10 +3,10 @@
 @tailwind utilities;
 
 body {
-  @apply bg-canvas font-sans text-ink antialiased;
+  @apply bg-canvas font-sans text-paper antialiased;
   word-break: keep-all;
 }
 
 :focus-visible {
-  @apply outline outline-2 outline-offset-4 outline-ink;
+  @apply outline outline-2 outline-offset-4 outline-paper;
 }
