@@ -96,7 +96,8 @@ export default function FolderRing({ folders }: { folders: FolderItem[] }) {
 
   // 정면이 아닌 폴더를 누르면 가까운 방향으로 돌려 정면에 세운다
   const select = (j: number) => {
-    if (j === pos) return; // 열기는 다음 단계에서 넣는다
+    // 정면 폴더를 누르면 연결된 주소로 간다 (열기 모션은 다음 단계에서 넣는다). 주소가 비어 있으면 아무 일도 없다
+    if (j === pos) { const href = folders[mod(j, n)].href; if (href) window.location.href = href; return; }
     move(j - pos);
   };
 
