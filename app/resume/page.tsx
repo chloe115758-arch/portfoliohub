@@ -23,15 +23,14 @@ function Markdown({ text }: { text: string }) {
 export default function Resume() {
   const md = readFileSync(join(process.cwd(), 'content/resume.md'), 'utf8');
   return (
-    // 이 페이지만 밝은 문서 톤이다 (밝은 회색 배경, 검정 글씨)
-    <main className="bg-[#EEEFF1] text-[#131518] [&_:focus-visible]:outline-[#131518]">
+    <main>
       <ConnectingDots />
       <article className="mx-auto max-w-[46rem] break-keep px-6 py-24 text-[1.0625rem] leading-[1.85]">
         <Markdown text={md} />
-        <div className="mt-16 flex flex-wrap gap-3 border-t border-[#131518]/15 pt-8 text-[0.875rem] font-bold">
+        <div className="mt-16 flex flex-wrap gap-3 border-t border-line pt-8 text-[0.875rem] font-bold">
           {/* TODO(확인): PDF 파일이 준비되면 href를 넣는다 */}
-          <span aria-disabled="true" className="border border-[#131518]/30 px-5 py-3 text-[#131518]/50">PDF 다운로드 (준비 중)</span>
-          <a href="/" className="border border-[#131518] px-5 py-3">← 처음으로</a>
+          <span aria-disabled="true" className="border border-cream/30 px-5 py-3 text-cream/50">PDF 다운로드 (준비 중)</span>
+          <a href="/" className="border border-cream px-5 py-3">← 처음으로</a>
         </div>
       </article>
     </main>

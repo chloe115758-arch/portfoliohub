@@ -8,15 +8,16 @@ import about from '@/content/about.json';
 // 좌표는 600×600 기준 고정값이고 그래프 칸의 크기에 비례해 늘어난다(1칸 = 100/600 cqw).
 type Exp = (typeof about.experiences)[number];
 // STEP 01: 흩어진 자리. 나중에 그려질 선이 서로 엇갈리지 않도록 '사람 이해' 쪽 경험은 왼쪽, '문제 해결' 쪽은 오른쪽에 둔다
-const S = [[120, 130], [60, 410], [500, 100], [310, 170], [540, 400]];
-const F = [[70, 170], [190, 90], [410, 90], [300, 150], [530, 170]]; // STEP 04: 정돈된 별자리
+const S = [[120, 130], [60, 410], [480, 90], [300, 180], [480, 400], [545, 250]];
+const F = [[60, 190], [150, 90], [350, 50], [270, 150], [490, 120], [540, 230]]; // STEP 04: 정돈된 별자리
 const CENTER: Record<string, [number, number]> = { [about.centers[0]]: [190, 270], [about.centers[1]]: [410, 270] };
 const FINAL: [number, number] = [300, 440];
 // 장식 점 18개: 내용 없이 배경에만 쓴다
 const DECO = [[40, 60], [250, 40], [560, 50], [330, 170], [30, 300], [570, 250], [250, 220], [470, 230], [90, 380], [280, 370], [560, 360], [410, 500], [40, 540], [240, 560], [560, 560], [120, 250], [500, 30], [350, 580]];
-const T2 = 0.2, GAP = 0.06; // STEP 02: 경험 점이 하나씩 켜지는 시작점과 간격
+const T2 = 0.2, GAP = 0.05; // STEP 02: 경험 점이 하나씩 켜지는 시작점과 간격
 const MOVE = [0.78, 0.93]; // STEP 04: 점이 별자리 자리로 옮겨 가는 구간
-const INK = '#131518', GREY = '#B9BEC6', GREEN = '#82dc28';
+// 허브의 색 변수를 쓴다: 활성 점·완성된 선은 크림, 비활성은 흐린 크림, 최종 점만 강조색(분홍)
+const INK = 'var(--cream)', GREY = 'rgba(252, 247, 239, 0.32)', GREEN = 'var(--pink)';
 const u = (v: number) => v / 6; // 좌표 → cqw
 
 function usePos(p: MotionValue<number>, i: number) {
@@ -56,6 +57,13 @@ function ExpDot({ p, e, i, float, open, setOpen }: { p: MotionValue<number>; e: 
   const scale = useTransform(p, [t, t + 0.03], [1, 1.7]);
   const on = useTransform(p, [t, t + 0.03], [0, 1]);
   const label = useTransform(p, [t, t + 0.03], [0.55, 1]);
+  // 흩어져 있을 때 중심점보다 아래에 있는 점은 선이 위로 올라가므로 이름표를 아래에 둔다. 별자리로 모이면 위로 바뀐다
+  const low = S[i][1] > 270;
+  const moved = useTransform(p, MOVE, [0, 1]);
+  const above = useTransform([label, moved], ([l, m]: number[]) => (low ? l * m : l));
+  const below = useTransform([label, moved], ([l, m]: number[]) => l * (1 - m));
+  const name = <><span className="mr-[0.4em] tabular-nums opacity-60">{String(i + 1).padStart(2, '0')}</span>{e.name}</>;
+  const LABEL = 'pointer-events-none absolute left-0 -translate-x-1/2 whitespace-nowrap text-[clamp(0.625rem,1.9cqw,0.875rem)] font-semibold';
   return (
     <motion.div style={{ transform }} className="absolute left-0 top-0">
       <button
@@ -74,7 +82,8 @@ function ExpDot({ p, e, i, float, open, setOpen }: { p: MotionValue<number>; e: 
           </motion.span>
         </span>
       </button>
-      <motion.span style={{ opacity: label }} className="pointer-events-none absolute bottom-[14px] left-0 -translate-x-1/2 whitespace-nowrap text-[clamp(0.6875rem,1.9cqw,0.875rem)] font-semibold">{e.name}</motion.span>
+      <motion.span style={{ opacity: above }} className={`${LABEL} bottom-[14px]`}>{name}</motion.span>
+      {low && <motion.span aria-hidden style={{ opacity: below }} className={`${LABEL} top-[14px]`}>{name}</motion.span>}
     </motion.div>
   );
 }
@@ -99,7 +108,7 @@ function Block({ p, range, children }: { p: MotionValue<number>; range: number[]
 }
 
 const COPY = 'text-[clamp(1.5rem,3.1vw,3rem)] font-bold leading-[1.3] tracking-[-0.03em]';
-const SUB = 'mt-6 max-w-[30rem] break-keep text-[clamp(0.9375rem,1.25vw,1.1875rem)] leading-[1.7] text-[#555b63]';
+const SUB = 'mt-6 max-w-[30rem] break-keep text-[clamp(0.9375rem,1.25vw,1.1875rem)] leading-[1.7] text-mute';
 
 export default function ConnectingDots() {
   const ref = useRef<HTMLElement>(null);
@@ -126,7 +135,7 @@ export default function ConnectingDots() {
         <div className="mx-auto max-w-[44rem] px-6 py-16 leading-[1.8]">
           <p className="text-[1.5rem] font-bold">{steps[3].copy!.join(' ')}</p>
           <p className="mt-4">{steps[3].sub!.join(' ')}</p>
-          <ul className="mt-8 space-y-4">{experiences.map((e) => <li key={e.id}><b>{e.name} — {e.strength}</b><br />{e.text} ({e.links.join(', ')})</li>)}</ul>
+          <ul className="mt-8 space-y-4">{experiences.map((e) => <li key={e.id}><b>{e.name} — {e.strength}</b><br />{e.detail} ({e.links.join(', ')})</li>)}</ul>
           <p className="mt-8">{steps[2].copy!.join(' ')} {steps[2].sub!.join(' ')}</p>
         </div>
       </noscript>
@@ -139,9 +148,9 @@ export default function ConnectingDots() {
             const t = T2 + i * GAP;
             return (
               <Block key={e.id} p={p} range={[t, t + 0.02, t + GAP, i === experiences.length - 1 ? 0.5 : t + GAP + 0.02]}>
-                <p className="text-[0.875rem] font-semibold tabular-nums text-[#555b63]">{String(i + 1).padStart(2, '0')} / {String(experiences.length).padStart(2, '0')}</p>
+                <p className="text-[0.875rem] font-semibold tabular-nums text-mute">{String(i + 1).padStart(2, '0')} / {String(experiences.length).padStart(2, '0')}</p>
                 <p className={`${COPY} mt-3`}>{e.name} — <span className="block">{e.strength}</span></p>
-                <p className={SUB}>{e.text}</p>
+                <p className={SUB}>{e.summary}</p>
               </Block>
             );
           })}
@@ -175,10 +184,9 @@ export default function ConnectingDots() {
             {experiences.map((e, i) => <ExpDot key={e.id} p={p} e={e} i={i} float={!reduced} open={open === e.id} setOpen={setOpen} />)}
             {/* 상세 패널: 점 위에 올리거나 누르면 열린다 */}
             {active && (
-              <div role="status" className="pointer-events-none absolute bottom-0 left-0 z-10 w-[min(100%,20rem)] border border-[#131518] bg-[#EEEFF1] p-4 text-[0.875rem] leading-[1.6]">
+              <div role="status" className="pointer-events-none absolute bottom-0 left-0 z-10 w-[min(100%,20rem)] border border-cream/50 bg-bg p-4 text-[0.875rem] leading-[1.6]">
                 <p className="font-bold">{active.name} — {active.strength}</p>
-                <p className="mt-1 text-[#555b63]">{active.text}</p>
-                <p className="mt-2">{active.detail.startsWith('TODO') ? about.detailEmpty : active.detail}</p>
+                <p className="mt-2 break-keep text-mute">{active.detail}</p>
               </div>
             )}
           </div>
@@ -194,7 +202,7 @@ export default function ConnectingDots() {
       {/* 동작 줄이기: 경험 5개를 목록으로도 보여준다 */}
       {reduced && (
         <ul className="grid gap-6 px-[5.6vw] pb-16 md:grid-cols-2">
-          {experiences.map((e) => <li key={e.id}><p className="font-bold">{e.name} — {e.strength}</p><p className="mt-1 leading-[1.7] text-[#555b63]">{e.text}</p></li>)}
+          {experiences.map((e) => <li key={e.id}><p className="font-bold">{e.name} — {e.strength}</p><p className="mt-1 leading-[1.7] text-mute">{e.detail}</p></li>)}
         </ul>
       )}
     </section>
