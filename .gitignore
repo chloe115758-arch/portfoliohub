@@ -9,3 +9,6 @@ next-env.d.ts
 references/*.mov
 *.zip
 .env*
+# 제출 묶음(문서 사본, 영상, PDF)
+개인_*/
+.playwright-mcp/
