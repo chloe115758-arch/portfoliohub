@@ -300,7 +300,18 @@ function draw() {
 
 // 손을 뗀 동안은 한 프레임에 네 번 돌려서 떨어짐·흔들림이 4배 빠르다(잡고 끄는 동안은 그대로)
 // 처음 떨어질 때(한 번도 잡기 전)는 세 번
-function loop() { for (let n = drag ? 1 : first ? 3 : 4; n--;) step(); draw(); requestAnimationFrame(loop); } // 처음 떨어질 때는 프레임당 3번(예전의 2배 속도)
+// 다 멈추면 그리기를 쉰다(멈춘 뒤에도 매 프레임 다시 그리면 같은 화면의 다른 움직임이 끊긴다). 잡거나 밀거나 창 크기가 바뀌면 다시 돈다
+let running = false, idle = 0;
+function loop() {
+  for (let n = drag ? 1 : first ? 3 : 4; n--;) step(); // 처음 떨어질 때는 프레임당 3번(예전의 2배 속도)
+  draw();
+  let m = Math.abs(C.x - C.px) + Math.abs(C.y - C.py);
+  for (const p of pts) m = Math.max(m, Math.abs(p.x - p.px) + Math.abs(p.y - p.py));
+  idle = drag || m > 0.01 ? 0 : idle + 1;
+  if (idle > 60) { running = false; return; }
+  requestAnimationFrame(loop);
+}
+function wake() { if (!running && !reduce.matches) { running = true; idle = 0; requestAnimationFrame(loop); } }
 
 // 끈 길이 밖으로는 끌려 나오지 않는다
 function reach(x, y) {
@@ -322,7 +333,7 @@ card.addEventListener('pointermove', ev => {
   if (!drag) {
     if (Math.hypot(ev.clientX - press.x, ev.clientY - press.y) < 4) return;
     first = false;
-    drag = { ox: ev.clientX - J.x, oy: ev.clientY - J.y, x: J.x, y: J.y };
+    drag = { ox: ev.clientX - J.x, oy: ev.clientY - J.y, x: J.x, y: J.y }; wake();
   }
   Object.assign(drag, reach(ev.clientX - drag.ox, ev.clientY - drag.oy));
 });
@@ -331,10 +342,10 @@ addEventListener('blur', release);
 // 키보드: 화살표로 명찰을 옆으로 살짝 민다
 card.addEventListener('keydown', ev => {
   if (reduce.matches || !/Arrow(Left|Right)/.test(ev.key)) return;
-  C.px += ev.key === 'ArrowLeft' ? 6 : -6;
+  C.px += ev.key === 'ArrowLeft' ? 6 : -6; wake();
 });
 
-addEventListener('resize', setup);
+addEventListener('resize', () => { setup(); wake(); });
 document.fonts.ready.then(() => {
   setup();
   if (reduce.matches) { for (let i = 0; i < 400; i++) step(); draw(); return; }
@@ -345,7 +356,7 @@ document.fonts.ready.then(() => {
   for (let i = 0; i < 200; i++) step();
   drag = null;
   for (const p of [...pts, C]) { p.px = p.x; p.py = p.y; } // 멈춘 상태에서 놓는다
-  loop();
+  wake();
 });
 </script>
 </body>
