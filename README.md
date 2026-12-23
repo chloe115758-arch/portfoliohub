@@ -11,12 +11,13 @@
 |---|---|---|
 | `/` | 첫 화면. 목걸이 명찰이 떨어져 흔들리다 멈춥니다. 끌어당겼다 놓을 수 있습니다. | `public/index.html` |
 | `/resume` | 자기소개. 흩어진 퍼즐 조각 9개를 눌러 맞추면 명찰이 나옵니다. | `public/resume.html` |
-| `/work` | 작업 모음. 케이스 2개와 자기소개로 가는 폴더 화면입니다. | `app/work/page.tsx`, `components/Desktop.tsx` |
+| `/work` | 작업 모음. 케이스 3개와 자기소개로 가는 폴더 화면입니다. | `app/work/page.tsx`, `components/Desktop.tsx` |
 
-케이스 2개는 각각 따로 배포한 사이트로 연결됩니다.
+케이스 3개는 각각 따로 배포한 사이트로 연결됩니다.
 
 - 올리브영 맨즈케어 UX 개선: https://oliveyoung-menscare-portfolio.vercel.app/case
 - 키핑(Keeping): https://keeping-final.vercel.app
+- 따릉이 앱 UX/UI 개선: https://ddareungi-ux-report.vercel.app
 
 ## 만든 방법
 

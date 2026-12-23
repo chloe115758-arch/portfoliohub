@@ -18,10 +18,10 @@
   {
     "id": "project-3",
     "number": "03",
-    "title": "따릉이 앱 UX 개선",
-    "description": "준비 중",
+    "title": "따릉이 앱 UX/UI 개선",
+    "description": "사용자 인터뷰 결과 보고서",
     "kind": "portfolio",
-    "href": ""
+    "href": "https://ddareungi-ux-report.vercel.app"
   },
   {
     "id": "resume",
