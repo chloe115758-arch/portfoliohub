@@ -89,7 +89,7 @@
   .last:not(.set) .side { z-index: 7; } .last:not(.set) .shape { z-index: 8; } .puzzle.on .last:not(.set) .txt { z-index: 9; }
   @media (prefers-reduced-motion: reduce) { .pc > *, .closing { transition: none !important; } .puzzle.on li .txt { animation: none !important; } }
   /* ── 조각을 누르면 뜨는 창 ── */
-  .puzzle.on li.in:not(.last):not(.blank) .pc > * { cursor: pointer; }
+  .puzzle.on li.in:has(.fold) .pc > * { cursor: pointer; }   /* 끼운 뒤에도 눌러서 창을 여는 조각(자세한 내용이 있는 조각)만 */
   .modal { width: 100vw; height: 100dvh; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; background: none; overflow: hidden auto; overscroll-behavior: contain; scrollbar-width: none; }   /* 창 전체를 덮는 투명한 층. 카드 바깥 빈 곳에 사진을 펼치려고 카드(.card)와 나눴다 */
   .modal[open] { display: grid; place-items: center; }
   .modal .card { position: relative; width: min(560px, 92vw); max-height: 86vh; padding: 40px 32px 32px; border: 1px solid rgba(255, 255, 255, 0.6); border-radius: 16px; display: flex; flex-direction: column; overflow: visible; text-align: left; color: var(--ink); background: rgba(255, 255, 255, 0.72); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); box-shadow: 0 24px 60px rgba(15, 25, 90, 0.25); }
@@ -152,7 +152,7 @@
 </head>
 <body>
 
-  <div class="top"><a href="index.html">← Home</a><span>JEON SAEI</span></div>
+  <div class="top"><a href="index.html">← Home</a><a href="/work">Explore My Work&nbsp;↗</a></div>
 
   <!-- 조각 윗면의 음영: 오른쪽 아래 안쪽은 그늘, 왼쪽 위 안쪽은 빛 -->
   <svg width="0" height="0" aria-hidden="true" style="position:absolute">
@@ -283,7 +283,7 @@ function scatter(leftW) {
 function snap(li) {
   if (li.classList.contains('in')) return;
   let ms = 600;   // 제자리까지 가는 시간(예전 900의 1.5배 속도)
-  if (li !== last && li.querySelector('.more')) li.setAttribute('aria-label', li.querySelector('h2').textContent + ' 자세히 보기');   // 끼운 뒤에도 눌러서 창을 연다
+  if (li.querySelector('.fold')) li.setAttribute('aria-label', li.querySelector('h2').textContent + ' 자세히 보기');   // 끼운 뒤에도 눌러서 창을 연다
   else for (const a of ['tabindex', 'role', 'aria-label']) li.removeAttribute(a);
   if (li === last) {
     // 서랍이 닫히듯: 놓으면 바로 빨려 들어가다가 끝에서 길게 감속하며 내려앉는다
@@ -360,8 +360,8 @@ pieces.forEach(li => {
   li.tabIndex = 0; li.setAttribute('role', 'button'); li.setAttribute('aria-label', (h ? h.textContent : '빈') + ' 조각 끼우기');
   if (li !== last) {   // 파란 조각은 끌기와 겹치지 않게 아래에서 따로 다룬다
     const press = () => {
-      if (!p) return snap(li);                                   // 빈 조각은 끼우기만 한다
-      snap(li); show(li);                                        // 누르자마자 창이 뜨고, 조각은 그 뒤에서 같이 들어간다
+      snap(li);                                                  // 누르면 제자리로 간다
+      if (li.querySelector('.fold')) show(li);                   // 자세한 내용이 있는 조각(지금은 01 언어치료사)만 창이 같이 뜬다
     };
     li.addEventListener('click', press);
     li.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); press(); } });
